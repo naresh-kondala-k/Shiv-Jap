@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101d36">
+<meta name="description" content="A peaceful Om Namah Shivaya chanting counter.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>Shiva Jap – Om Namah Shivaya</title>
+<style>
+:root{color-scheme:dark;--gold:#f5ce78;--gold2:#d99b3d;--ink:#09152b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 15%,#385681 0%,#172c50 38%,#080f20 100%);color:#fff;font-family:Georgia,serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);display:flex;justify-content:center}
+main{width:min(100%,520px);padding:16px 0 24px;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center;color:#e2d1aa;font:12px Arial,sans-serif;letter-spacing:2px}
+.hero{margin:14px auto 8px;width:100%;height:190px;border-radius:20px;background:#10213e url('./shiva-artwork.png') center 24%/cover no-repeat;box-shadow:0 12px 32px #0007;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#0b1931)}
+h1{font-size:clamp(25px,7vw,36px);color:var(--gold);margin:12px 0 2px;font-weight:600}
+.subtitle{font:12px Arial,sans-serif;letter-spacing:4px;color:#d7e0ef}
+.tag{display:inline-block;margin:14px 0;padding:7px 14px;border:1px solid #bba477;border-radius:30px;color:#ead9b0;font:11px Arial,sans-serif;letter-spacing:1px}
+.panel{background:#ffffff0d;border:1px solid #ffffff28;border-radius:22px;padding:18px 16px;margin:8px 0 14px;box-shadow:0 8px 25px #0003}
+.label{font:11px Arial,sans-serif;letter-spacing:2px;color:#d5c9a5}
+.count{font-size:clamp(68px,18vw,92px);line-height:1.15;color:#f8e7bd;margin:5px 0}
+.small{font:14px Arial,sans-serif;color:#d4dced}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.stat{padding:10px 4px;border-top:1px solid #ffffff20}
+.stat strong{display:block;font-size:26px;color:#f6dfac;margin-top:5px}
+.progress{height:9px;background:#ffffff25;border-radius:99px;overflow:hidden;margin:14px 0 4px}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#c69b54,#f8e6b6);transition:width .15s}
+.tap{width:100%;border:0;border-radius:22px;padding:19px 12px;background:linear-gradient(145deg,#f9dc91,#c28a3e);color:#251b10;font: bold 23px Georgia,serif;box-shadow:0 7px 25px #0007,0 0 18px #e8b75b66;touch-action:manipulation}
+.tap:active{transform:scale(.98)}.tap span{display:block;font:13px Arial,sans-serif;margin-top:7px}
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin:13px 0}
+.actions button,.secondary{background:#ffffff16;color:#fff;border:1px solid #ffffff45;border-radius:15px;padding:12px 4px;font:14px Arial,sans-serif}
+.note{font:12px Arial,sans-serif;line-height:1.6;color:#b7c5d9;margin-top:14px}
+.history{display:none;text-align:left;margin-top:12px;font:13px Arial,sans-serif;color:#e8dfce}
+.history.show{display:block}.history ul{padding-left:20px}
+@media(min-height:850px){.hero{height:230px}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><span>🕉 SHIVA SADHANA</span><span id="status">READY TO BEGIN</span></div>
+ <div class="hero" role="img" aria-label="Lord Shiva meditating in the Himalayas"></div>
+ <h1>ॐ नमः शिवाय</h1><div class="subtitle">OM NAMAH SHIVAYA</div>
+ <div class="tag">YOUR DAILY JAP PRACTICE</div>
+ <section class="panel">
+  <div class="label">TOTAL CHANTS</div>
+  <div class="count" id="total" aria-live="polite">0</div>
+  <div class="small">Every tap is one mantra</div>
+  <div class="stats">
+   <div class="stat"><div class="small">Current Mala</div><strong id="mala-progress">0 / 108</strong></div>
+   <div class="stat"><div class="small">Malas Completed</div><strong id="malas">0</strong></div>
+  </div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <div class="small" id="percent">0% completed</div>
+ </section>
+ <button class="tap" id="tap">🙏 &nbsp; TAP TO CHANT<span>Tap once after each “Om Namah Shivaya”</span></button>
+ <div class="actions">
+  <button id="undo">↶ Undo</button><button id="reset">↻ Reset</button><button id="history-toggle">☷ History</button>
+ </div>
+ <div class="small" id="message">Take a breath. Begin with devotion.</div>
+ <section class="panel history" id="history"><strong>Recent practice sessions</strong><ul id="history-list"><li>No sessions yet.</li></ul></section>
+ <div class="note">May your mind find peace and your heart find devotion.<br>हर हर महादेव 🙏</div>
+</main>
+<script>
+const KEY='shiva-jap-v1';
+let state={count:0,sessions:[]};
+try{state=Object.assign(state,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
+state.count=Math.max(0,Number(state.count)||0);
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function render(){
+ const c=state.count, rem=c%108, malas=Math.floor(c/108), pct=Math.round(rem/108*100);
+ $('total').textContent=c.toLocaleString();$('mala-progress').textContent=rem+' / 108';
+ $('malas').textContent=malas;$('bar').style.width=pct+'%';$('percent').textContent=pct+'% completed';
+ $('status').textContent=c?'JAP IN PROGRESS':'READY TO BEGIN';
+ $('message').textContent=c&&rem===0?'🌸 Mala completed! Har Har Mahadev!':'Continue with peace and devotion.';
+ $('history-list').innerHTML=state.sessions.length?state.sessions.slice(-8).reverse().map(s=>'<li>'+new Date(s.time).toLocaleString()+' — '+s.count+' chants</li>').join(''):'<li>No sessions yet.</li>';
+ save();
+}
+$('tap').addEventListener('click',()=>{state.count++;if(state.count%108===0){state.sessions.push({time:Date.now(),count:108});}render();if(navigator.vibrate)navigator.vibrate(20);});
+$('undo').addEventListener('click',()=>{if(state.count>0){state.count--;render();}});
+$('reset').addEventListener('click',()=>{if(!state.count)return;if(confirm('Reset your total chanting count to zero?')){state.sessions.push({time:Date.now(),count:state.count,reset:true});state.count=0;render();}});
+$('history-toggle').addEventListener('click',()=>$('history').classList.toggle('show'));
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+</body></html>
